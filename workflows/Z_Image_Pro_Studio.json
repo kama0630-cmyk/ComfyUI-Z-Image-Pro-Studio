@@ -973,7 +973,7 @@
       ],
       "flags": {},
       "order": 10,
-      "mode": 0,
+      "mode": 4,
       "inputs": [
         {
           "name": "image",
@@ -1036,7 +1036,7 @@
       ],
       "flags": {},
       "order": 21,
-      "mode": 0,
+      "mode": 4,
       "inputs": [
         {
           "name": "pixels",
@@ -1079,7 +1079,7 @@
       ],
       "flags": {},
       "order": 22,
-      "mode": 0,
+      "mode": 4,
       "inputs": [
         {
           "name": "pixels",
@@ -1265,7 +1265,7 @@
           ]
         }
       ],
-      "title": "4-Stage Fast Preview & Selective Polish Switch",
+      "title": "Step B — WHEN to Run (1:Preview / 2:Save As-Is / 3:Polish Equipped / 4:External)",
       "properties": {
         "Node name for S&R": "ZImageStudioPreviewPolishSwitch"
       },
@@ -1282,7 +1282,7 @@
       ],
       "size": [
         523.5390991210937,
-        275
+        305
       ],
       "flags": {},
       "order": 11,
@@ -1295,10 +1295,10 @@
           "links": []
         }
       ],
-      "title": "Selective Zone Switch (Toggle Zone 4 / Zone 5 ON When Needed)",
+      "title": "Step A — WHICH Tools to Equip (Toggle Zone 2-B I2I / Zone 4 / Zone 5)",
       "properties": {
         "matchColors": "",
-        "matchTitle": "Zone 4-|Zone 5",
+        "matchTitle": "Zone 2-B|Zone 4-|Zone 5",
         "showNav": true,
         "showAllGraphs": true,
         "sort": "position",
@@ -4062,21 +4062,21 @@
       "type": "Note",
       "pos": [
         1540,
-        -340
+        -390
       ],
       "size": [
         540,
-        220
+        270
       ],
       "flags": {},
       "order": 15,
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "title": "Zone 3 — 4-Stage Fast Preview & Selective Polish",
+      "title": "Zone 3 Guide — Step A (WHICH) vs. Step B (WHEN)",
       "properties": {},
       "widgets_values": [
-        "1: [Fast Preview] Draft Roll -> Runs Stage 1 only, caches result in RAM, blocks disk save.\n2: [Instant Save] -> 0.00s skips sampling & detailers; saves the RAM-cached draft directly.\n3: [Polish & Save] -> Enable desired Zone 4 / Zone 5 groups in Selective Zone Switch below, then Queue.\n4: [External Image] -> Enable Zone 4 / Zone 5 groups to polish any image loaded in Zone 2 LoadImage."
+        "HOW THE TWO SWITCHES WORK TOGETHER (WHICH vs. WHEN):\n• Step A [Tool Switches] = WHICH tools to equip (Zone 2-B External Image, Zone 4 Detailers, Zone 5 Upscale).\n• Step B [4-Stage Switch] = WHEN to run them (roll fast drafts first, then save or polish only winners).\n\n1: [Fast Preview] Draft Roll -> Runs Stage 1 only, caches draft in RAM, skips detailers & disk save.\n2: [Instant Save] -> 0.00s skips sampling & detailers; saves the RAM-cached draft directly.\n3: [Polish & Save] -> Equip desired Zone 4 / Zone 5 tools in Step A, then Queue (0.00s skips Stage 1).\n4: [External Image] -> Enable Zone 2-B in Step A, load an image, equip Zone 4 / Zone 5 tools, then Queue."
       ],
       "color": "#432",
       "bgcolor": "#653"
@@ -4938,6 +4938,19 @@
       ],
       "color": "#3f789e",
       "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 12,
+      "title": "Zone 2-B: External Image (I2I / Inpaint / Mode 4)",
+      "bounding": [
+        946,
+        619,
+        488,
+        547
+      ],
+      "color": "#3f586b",
+      "font_size": 20,
       "flags": {}
     }
   ],

@@ -108,21 +108,26 @@ python download_optional_models.py --group all
 
 ## 3. User Manual
 
-### A. Basic Generation & 4-Stage Fast Preview / Polish
+### A. Basic Generation & How the Two Switches Work (**WHICH vs. WHEN**)
+> **Pure T2I Without Placeholder Images:** `Zone 2-B` (`LoadImage` + `VAEEncode` + `VAEEncodeForInpaint`) is **bypassed by default**, so pure T2I runs with zero missing-file errors even if `ComfyUI/input/example.png` does not exist. Toggle `Zone 2-B` **ON** in **Step A (Selective Zone Switch)** when using I2I, Inpaint, or Mode 4.
+
+* **Step A (`Selective Zone Switch`) = *WHICH* Tools to Equip** (`Zone 2-B` External Image, `Zone 4` Detailers, `Zone 5` Upscale).
+* **Step B (`4-Stage Preview & Polish Switch`) = *WHEN* to Run Them** (`1: Fast Preview` → `2: Instant Save` → `3: Polish Equipped` → `4: External Image`).
+
 1. **Pick a Z-Image Model & Prompt**: Select your Z-Image model in **Zone 1**, set your prompt, `ModelSamplingAuraFlow` shift (`1.0–1.5` soft natural light ↔ `2.0` balanced ↔ `2.5–3.0` crisp contrast), and aspect ratio preset in **Zone 2**.
-2. **Draft Fast (`Mode 1: Fast Preview`)**: Leave the Stage 3 switch on `1: [Fast Preview]` and click **Queue Prompt**. Only Stage 1 runs (`8 steps`, `CFG 1.0`, `euler / simple` for Turbo); the result stays in RAM and appears in the preview monitor without cluttering `output/`.
-3. **Instant Save (`Mode 2: Instant Save`)**: When a draft looks great as-is, switch to `2: [Instant Save]` and click **Queue Prompt** once. It skips sampling and detailers in `0.00s` and saves directly as `ZImage_Pro_Studio_*.png`.
+2. **Draft Fast (`Mode 1: Fast Preview`)**: Leave the **Step B** switch on `1: [Fast Preview]` and click **Queue Prompt**. Only Stage 1 runs (`8 steps`, `CFG 1.0`, `euler / simple` for Turbo); the result stays in RAM and appears in the preview monitor without cluttering `output/`.
+3. **Instant Save (`Mode 2: Instant Save`)**: When a draft looks great as-is, switch **Step B** to `2: [Instant Save]` and click **Queue Prompt** once. It skips sampling and detailers in `0.00s` and saves directly as `ZImage_Pro_Studio_*.png`.
 4. **Selective Polish (`Mode 3: Polish & Save`)**: If only the face, eyes, or hands need fixing (or you want a 1.5x upscale):
-   - In **Zone 3 → Selective Zone Switch**, enable only the Zone 4 / Zone 5 groups you want (and **Zone 4-0: SAM Masking** if you have `sam_vit_b_01ec64.pth` for contour masks).
-   - **Zone 4-5 (Optional Custom Detailer)**: Ships bypassed with a clean default detector (`face_yolov8m.pt`) so first runs never fail. Drop any specialized YOLO bbox model into `ComfyUI/models/ultralytics/bbox/`, select it in Zone 4-5's detector node, and toggle `Zone 4-5` **ON** in Selective Zone Switch.
-   - Switch the 4-Stage switch to `3: [Polish & Save]` and click **Queue Prompt**.
+   - In **Step A (Selective Zone Switch)**, enable only the Zone 4 / Zone 5 groups you want (and **Zone 4-0: SAM Masking** if you have `sam_vit_b_01ec64.pth` for contour masks).
+   - **Zone 4-5 (Optional Custom Detailer)**: Ships bypassed with a clean default detector (`face_yolov8m.pt`) so first runs never fail. Drop any specialized YOLO bbox model into `ComfyUI/models/ultralytics/bbox/`, select it in Zone 4-5's detector node, and toggle `Zone 4-5` **ON** in Step A.
+   - Switch **Step B** to `3: [Polish & Save]` and click **Queue Prompt**.
    - Compare Left (Stage 1 Draft) vs. Right (Polished Output) in **Zone 6 → Live A/B Slider Comparer**.
-5. **External Image Polish (`Mode 4: External Image`)**: Load any existing image in **Zone 2 → Source / External Image**, enable the desired Zone 4 / Zone 5 groups, set the switch to `4: [External Image]`, and queue.
+5. **External Image Polish (`Mode 4: External Image`)**: Enable `Zone 2-B` in **Step A**, load any existing image in `LoadImage`, enable the desired Zone 4 / Zone 5 groups, set **Step B** to `4: [External Image]`, and queue.
 
 ### B. Using Zone 2 Modes (`T2I / I2I / Inpaint`)
-* **`1: [T2I]`**: Generates from an empty 16-channel Z-Image latent (`denoise = 1.0`).
-* **`2: [I2I]`**: Remixes the Zone 2 `LoadImage` using `i2i_denoise` (default `0.65`).
-* **`3: [Inpaint]`**: Right-click the Zone 2 `LoadImage` → **Open in MaskEditor**, paint your mask, save, and switch to `3: [Inpaint]`.
+* **`1: [T2I]`**: Generates from an empty 16-channel Z-Image latent (`denoise = 1.0`). Keep `Zone 2-B` bypassed.
+* **`2: [I2I]`**: Enable `Zone 2-B` in **Step A**, load an image in `LoadImage`, and remix using `i2i_denoise` (default `0.65`).
+* **`3: [Inpaint]`**: Enable `Zone 2-B` in **Step A**, right-click `LoadImage` → **Open in MaskEditor**, paint your mask, save, and switch to `3: [Inpaint]`.
 
 ### C. Turbo vs. Base Z-Image Settings
 * **Z-Image Turbo (Default)**: Ships ready at **8 steps**, **CFG 1.0**, **`euler` / `simple`** across Stage 1 `KSampler` and Zone 4 `FaceDetailer` nodes (with `5` steps in Zone 5 `UltimateSDUpscale`).
