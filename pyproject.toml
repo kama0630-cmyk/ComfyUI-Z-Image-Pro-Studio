@@ -1,14 +1,18 @@
 [project]
-name = "comfyui-z-image-pro-studio"
+name = "z-image-pro-studio"
 description = "All-in-one ComfyUI custom nodes and workflows for Z-Image: 4-Stage Fast Preview & Polish Switch, 16-channel resolution presets, AuraFlow Flow-Matching Detail Daemon, 5-part selective SAM detailers, 1.5x refiner & quality finisher, and built-in VRAM cleanup."
 version = "1.0.0"
-license = { text = "MIT" }
+license = { file = "LICENSE" }
 requires-python = ">=3.10"
+dependencies = []
 
 [project.urls]
+Homepage = "https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio"
 Repository = "https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio"
+Documentation = "https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio#readme"
+Issues = "https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/issues"
 
 [tool.comfy]
-PublisherId = "z-image-pro-studio"
+PublisherId = "kama0630"
 DisplayName = "Z-Image Pro Studio (Fast Preview, Polish & Detail Daemon)"
 Icon = ""

@@ -43,7 +43,14 @@ It combines community-standard ComfyUI nodes and native Flow-Matching studio con
 
 ## 1. Installation
 
-### Step 1 — Install This Pack
+### Option 1 — ComfyUI-Manager / Comfy Registry (1-Click, Recommended)
+* **ComfyUI-Manager**: Search for **`Z-Image Pro Studio`** (or click **`Install Missing Custom Nodes`** after dropping either workflow JSON onto ComfyUI).
+* **Comfy CLI**:
+  ```bash
+  comfy node install z-image-pro-studio
+  ```
+
+### Option 2 — Manual `git clone` (Step 1)
 ```bash
 cd ComfyUI/custom_nodes
 git clone https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio.git
