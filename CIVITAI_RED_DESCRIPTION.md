@@ -1,6 +1,6 @@
 # Z-Image Pro Studio — Zero-Error 4-Stage Fast Preview & Polish + AuraFlow Detail Daemon
 
-> **v1.0.0 Release** — Works on **any Z-Image-capable GPU** (**8GB–12GB+ VRAM**; BF16, FP8, and GGUF Q4–Q8 supported). Includes both **`.safetensors` (`Z_Image_Pro_Studio.json`)** and **`GGUF` (`Z_Image_Pro_Studio_GGUF.json`)** editions, with all optional detailers and upscalers **bypassed by default** so a first-time run works with zero validation errors.  
+> **v1.0.1 Release** — Works on **any Z-Image-capable GPU** (**8GB–12GB+ VRAM**; BF16, FP8, and GGUF Q4–Q8 supported). Includes both **`.safetensors` (`Z_Image_Pro_Studio.json`)** and **`GGUF` (`Z_Image_Pro_Studio_GGUF.json`)** editions, with `Zone 2-B` (`LoadImage` + `VAEEncode` + `VAEEncodeForInpaint`) and all optional detailers and upscalers **bypassed by default** so a first-time Pure T2I run works with zero validation errors — even without `example.png`.  
 > **Verification Environment:** Tested and verified on **NVIDIA RTX 3080 Ti (12GB VRAM)**.
 
 ![Z-Image Pro Studio](https://raw.githubusercontent.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/main/assets/banner_zimage_pro_studio.png)
@@ -9,7 +9,7 @@
 
 ## Visual Quick-Start (Zero-Error Setup in 3 Clicks)
 
-Select **any Z-Image model** (`.safetensors` or `.gguf`), install the custom node pack from GitHub, load [`Z_Image_Pro_Studio.json`](https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/blob/main/workflows/Z_Image_Pro_Studio.json) (or [`Z_Image_Pro_Studio_GGUF.json`](https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/blob/main/workflows/Z_Image_Pro_Studio_GGUF.json)), and click **Queue Prompt**:
+Select **any Z-Image model** (`.safetensors` or `.gguf`), install the custom node pack via ComfyUI-Manager / Registry or GitHub, load [`Z_Image_Pro_Studio.json`](https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/blob/main/workflows/Z_Image_Pro_Studio.json) (or [`Z_Image_Pro_Studio_GGUF.json`](https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/blob/main/workflows/Z_Image_Pro_Studio_GGUF.json)), and click **Queue Prompt**:
 
 ![Visual Quick-Start Cheat Sheet](https://raw.githubusercontent.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/main/assets/showcase_3_visual_quickstart.png)
 
@@ -21,11 +21,13 @@ Select **any Z-Image model** (`.safetensors` or `.gguf`), install the custom nod
 
 ## Key Features
 
-### 1. 4-Stage Fast Preview & Selective Polish (`ZImageStudioPreviewPolishSwitch`)
-1. **`1: [Fast Preview] Draft Roll`** — Runs Stage 1 sampling only (`8 steps`, `CFG 1.0`, `euler / simple`, `Shift 2.0`, `Detail Daemon`), caches the draft in RAM, and blocks downstream detailers & disk saving so `output/` stays clean.
-2. **`2: [Instant Save]`** — Skips Stage 1 sampling and detailers in `0.00s` and saves the RAM-cached draft immediately.
-3. **`3: [Polish & Save]`** — `0.00s` skips Stage 1 and runs **only** the `Zone 4-0..4-5` Detailers (SAM / Face / Eyes / Hands / Feet / Optional Custom YOLO) or `Zone 5` 1.5x Full-Frame Refiner + Quality Master Finisher you toggled ON.
-4. **`4: [External Image]`** — Runs your enabled detailers/upscaler on any external image loaded in Zone 2 `LoadImage`.
+### 1. Step A (WHICH) vs. Step B (WHEN) — 4-Stage Fast Preview & Selective Polish
+* **Step A · `WHICH` Tools (`Fast Groups Bypasser`)**: Toggle `Zone 2-B` (External Image / I2I / Inpaint), `Zone 4-0..4-5` (SAM / Face / Eyes / Hands / Feet / Optional Custom YOLO), or `Zone 5` (1.5x Refiner) ON together with their loaders in 1 click. All optional loaders start bypassed.
+* **Step B · `WHEN` to Run (`ZImageStudioPreviewPolishSwitch`)**:
+  1. **`1: [Fast Preview] Draft Roll`** — Runs Stage 1 sampling only (`8 steps`, `CFG 1.0`, `euler / simple`, `Shift 2.0`, `Detail Daemon`), caches the draft in RAM, and blocks downstream detailers & disk saving so `output/` stays clean.
+  2. **`2: [Instant Save]`** — Skips Stage 1 sampling and detailers in `0.00s` and saves the RAM-cached draft immediately.
+  3. **`3: [Polish & Save]`** — `0.00s` skips Stage 1 and runs **only** the `Zone 4-0..4-5` Detailers or `Zone 5` 1.5x Full-Frame Refiner + Quality Master Finisher you toggled ON in Step A.
+  4. **`4: [External Image]`** — Toggle `Zone 2-B` **ON** in Step A, load an external image in `LoadImage`, equip desired detailers, and run.
 
 > **Zone 4-5 (Optional Custom Detailer):** Ships bypassed as a clean custom slot so first runs never error. To refine custom targets, drop your preferred YOLO bbox model into `models/ultralytics/bbox/`, select it in Zone 4-5's detector node, and toggle `Zone 4-5` ON.
 >
@@ -43,6 +45,11 @@ Select **any Z-Image model** (`.safetensors` or `.gguf`), install the custom nod
 
 ## Installation
 
+### Option 1 — ComfyUI-Manager / Comfy Registry (1-Click, Recommended)
+* **ComfyUI-Manager**: Search for **`Z-Image Pro Studio`** (or click **`Install Missing Custom Nodes`** after dropping either workflow JSON onto ComfyUI).
+* **Comfy CLI**: `comfy node install z-image-pro-studio`
+
+### Option 2 — Manual `git clone`
 1. **Install This Custom Node Pack (Required)**:  
    https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio
    ```bash
@@ -57,9 +64,9 @@ Select **any Z-Image model** (`.safetensors` or `.gguf`), install the custom nod
 
 ---
 
-## Shared Encoders & Optional Models (1-Command Downloader)
+## Shared Encoders & Optional Models (1-Command Downloader on GitHub)
 
-Run the included helper script to fetch shared Z-Image encoders (`qwen_3_4b.safetensors`, `ae.safetensors`) or optional Zone 4 / Zone 5 models:
+Grab `download_optional_models.py` from the GitHub repository to fetch shared Z-Image encoders (`qwen_3_4b.safetensors`, `ae.safetensors`) or optional Zone 4 / Zone 5 models:
 
 ```bash
 python download_optional_models.py --group encoders

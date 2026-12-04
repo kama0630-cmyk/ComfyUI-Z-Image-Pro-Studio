@@ -92,7 +92,8 @@ python download_optional_models.py --group detailers
 python download_optional_models.py --group upscaler
 python download_optional_models.py --group all
 ```
-*(Pass `--models-dir /path/to/ComfyUI/models` if your `models` folder is in a non-standard location.)*
+*(Pass `--models-dir /path/to/ComfyUI/models` if your `models` folder is in a non-standard location.)*  
+*(Note: If installed via Comfy Registry, download `download_optional_models.py` directly from this GitHub repository — excluded from the Registry archive for strict offline security compliance.)*
 
 | Group / Zone | Model | Target Folder (`ComfyUI/models/...`) | Official Source |
 | :---: | :--- | :--- | :--- |
