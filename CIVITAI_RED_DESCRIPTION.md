@@ -1,85 +1,63 @@
-# Z-Image Pro Studio — Zero-Error 4-Stage Fast Preview & Polish + AuraFlow Detail Daemon
+# Z-Image Pro Studio V2.0 — 1-Click LED Cockpit, Seed Variance, ControlNet 2.1 & SeedVR2 2K
 
-> **v1.0.1 Release** — Works on **any Z-Image-capable GPU** (**8GB–12GB+ VRAM**; BF16, FP8, and GGUF Q4–Q8 supported). Includes both **`.safetensors` (`Z_Image_Pro_Studio.json`)** and **`GGUF` (`Z_Image_Pro_Studio_GGUF.json`)** editions, with `Zone 2-B` (`LoadImage` + `VAEEncode` + `VAEEncodeForInpaint`) and all optional detailers and upscalers **bypassed by default** so a first-time Pure T2I run works with zero validation errors — even without `example.png`.  
+> **v2.0.0 Release** — Works on **any Z-Image-capable GPU** (**8GB–12GB+ VRAM**; BF16, FP8, and GGUF Q4–Q8 supported). Includes both **`.safetensors` (`ZImage_Pro_Studio_v2.0.json`)** and **`GGUF` (`ZImage_Pro_Studio_GGUF_v2.0.json`)** editions on a clean **63-node / 13-group** cockpit with **4 In-Canvas Scrollbooks**, **`properties.models` 1-click auto-download**, and bypassed optional zones so first runs work with **zero errors**.  
 > **Verification Environment:** Tested and verified on **NVIDIA RTX 3080 Ti (12GB VRAM)**.
 
-![Z-Image Pro Studio](https://raw.githubusercontent.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/main/assets/banner_zimage_pro_studio.png)
+![Z-Image Pro Studio V2.0](https://raw.githubusercontent.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/main/assets/banner_zimage_pro_studio.png)
 
 ---
 
 ## Visual Quick-Start (Zero-Error Setup in 3 Clicks)
 
-Select **any Z-Image model** (`.safetensors` or `.gguf`), install the custom node pack via ComfyUI-Manager / Registry or GitHub, load [`Z_Image_Pro_Studio.json`](https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/blob/main/workflows/Z_Image_Pro_Studio.json) (or [`Z_Image_Pro_Studio_GGUF.json`](https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/blob/main/workflows/Z_Image_Pro_Studio_GGUF.json)), and click **Queue Prompt**:
+Drop [`ZImage_Pro_Studio_v2.0.json`](https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/blob/main/workflows/ZImage_Pro_Studio_v2.0.json) (or [`ZImage_Pro_Studio_GGUF_v2.0.json`](https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/blob/main/workflows/ZImage_Pro_Studio_GGUF_v2.0.json)) onto ComfyUI, click **Install Missing Custom Nodes**, and click **Queue Prompt**:
 
 ![Visual Quick-Start Cheat Sheet](https://raw.githubusercontent.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/main/assets/showcase_3_visual_quickstart.png)
 
-* **No specific Z-Image checkpoint or LoRA promoted or required** — `Power Lora Loader` ships empty (0 missing-LoRA errors).
-* **Zero collision with `ComfyUI-Krea2-Studio-Pack`, `ComfyUI-SDXL-Pro-Studio`, or `ComfyUI-FLUX-Pro-Studio`** — all 7 custom nodes use independent `ZImageStudio*` class IDs.
-* **Built-in VRAM cleanup & SageAttention safe fallback** — no `ComfyUI-Easy-Use` required, and systems without `sageattention` never crash.
+* **Using Your Own Z-Image Checkpoint, GGUF, or LoRAs?** Default checkpoints (`z_image_turbo_bf16.safetensors` / `z_image_turbo-Q6_K.gguf`) and optional extras are **NOT mandatory** — close (`×`) the Missing Models popup anytime, pick your own model in `[1-1]`, and drop your own LoRAs into empty `[1-8] Power Lora Loader`.
+* **1-Click LED Cockpit UI (`zimage_studio_cockpit.js`)**: LED mode buttons, clickable aspect-ratio cards, `T2I/I2I/Inpaint` switcher, and `[2-7]` 9-switch central control.
+* **Native Z-Image Engine Alignment**: `CLIPLoader (lumina2)` + `CLIPSetLastLayer (-2)` + Flow-Matching `Detail Daemon (0.18)` + built-in `VRAM Cleanup`.
 
 ---
 
-## Key Features
+## How & When to Use Every Switch (`[2-7] WHICH` × `[2-6] WHEN`)
 
-### 1. Step A (WHICH) vs. Step B (WHEN) — 4-Stage Fast Preview & Selective Polish
-* **Step A · `WHICH` Tools (`Fast Groups Bypasser`)**: Toggle `Zone 2-B` (External Image / I2I / Inpaint), `Zone 4-0..4-5` (SAM / Face / Eyes / Hands / Feet / Optional Custom YOLO), or `Zone 5` (1.5x Refiner) ON together with their loaders in 1 click. All optional loaders start bypassed.
-* **Step B · `WHEN` to Run (`ZImageStudioPreviewPolishSwitch`)**:
-  1. **`1: [Fast Preview] Draft Roll`** — Runs Stage 1 sampling only (`8 steps`, `CFG 1.0`, `euler / simple`, `Shift 2.0`, `Detail Daemon`), caches the draft in RAM, and blocks downstream detailers & disk saving so `output/` stays clean.
-  2. **`2: [Instant Save]`** — Skips Stage 1 sampling and detailers in `0.00s` and saves the RAM-cached draft immediately.
-  3. **`3: [Polish & Save]`** — `0.00s` skips Stage 1 and runs **only** the `Zone 4-0..4-5` Detailers or `Zone 5` 1.5x Full-Frame Refiner + Quality Master Finisher you toggled ON in Step A.
-  4. **`4: [External Image]`** — Toggle `Zone 2-B` **ON** in Step A, load an external image in `LoadImage`, equip desired detailers, and run.
+1. **Step 1 — Draft Fast (`1: [Fast Preview]`):** Keep **`🎲 [1-B] Seed Variance` ON** (and `4-x`/`5-x` OFF) to roll diverse Stage 1 drafts (`~7–10s`) into `[3-1]` without cluttering `output/`.
+2. **Step 2 — Instant Save (`2: [Instant Save]`):** Draft looks great as-is? Switch `[2-6]` to Mode 2 and click Queue once → saves in **`0.00s`**.
+3. **Step 3 — Selective Polish & 2K (`3: [Polish & Save]`):** Love a draft and want crisp eyes/hands/2K? Toggle **`[4-1..4-5]`** and/or **`🚀 [5-2] SeedVR2 2K`** **ON** in `[2-7]`, switch `[2-6]` to Mode 3, and Queue (**`0.00s` Stage 1 skip**).
+4. **Step 4 — External Image (`4: [External Image]`):** Load any photo in `[2-5]`, toggle desired `[4-x]`/`[5-x]` zones **ON** in `[2-7]`, and run Mode 4.
 
-> **Zone 4-5 (Optional Custom Detailer):** Ships bypassed as a clean custom slot so first runs never error. To refine custom targets, drop your preferred YOLO bbox model into `models/ultralytics/bbox/`, select it in Zone 4-5's detector node, and toggle `Zone 4-5` ON.
->
-> **Turbo vs. Base Models:** Ships tuned for **Z-Image Turbo** (`8 steps`, `CFG 1.0`, `euler / simple`). For **Z-Image Base** models, raise Zone 3 `KSampler` to `25–30 steps` and `CFG 3.5–4.5`.
-
-![Stage 1 Draft vs Stage 3 Polish Proof](https://raw.githubusercontent.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/main/assets/showcase_1_preview_vs_polish.png)
-
-### 2. Native AuraFlow Shift + Flow-Matching Detail Daemon
-* **`ModelSamplingAuraFlow` + `ZImageStudioDetailDaemonPatcher`**: Tune contrast with `shift` (`1.0–1.5` soft natural light ↔ `2.0` balanced ↔ `2.5–3.0` crisp editorial) while Detail Daemon shapes mid-step Flow-Matching sigmas (`0..1` space) on Stage 1 only to bring out skin pores, fabric weave, and depth with `0.00s` overhead and `0 MB` extra VRAM.
-* **`CLIPLoader (lumina2)` + `CLIPSetLastLayer (-2)`**: Native Z-Image `qwen_3_4b.safetensors` conditioning setup with 13 aspect-ratio presets + T2I / I2I / Inpaint lazy switching.
-
-![AuraFlow Shift x Detail Daemon Real-Render Comparison](https://raw.githubusercontent.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/main/assets/showcase_2_auraflow_and_daemon.png)
+> **💡 Preview Storage & Accidental Skip Rescue Tip (`ComfyUI/temp/`):**  
+> `Mode 1` keeps `ComfyUI/output/` spotless by caching in RAM and saving temporary PNGs only to **`ComfyUI/temp/`**. **Forgot to click Save before rolling the next seed? Do NOT restart ComfyUI yet!** Your previous `Mode 1` preview PNGs remain safely inside **`ComfyUI/temp/`** until ComfyUI restarts (auto-cleaned on restart), so you can rescue them anytime!
 
 ---
 
-## Installation
+## What's New in V2.0 (4-Pillar Native Upgrade)
 
-### Option 1 — ComfyUI-Manager / Comfy Registry (1-Click, Recommended)
-* **ComfyUI-Manager**: Search for **`Z-Image Pro Studio`** (or click **`Install Missing Custom Nodes`** after dropping either workflow JSON onto ComfyUI).
-* **Comfy CLI**: `comfy node install z-image-pro-studio`
+### 1. Built-in `Seed Variance [1-B]` — Escape Z-Image-Turbo "Same-Face & Same-Pose Collapse"
+* **Default ON** (`strength = 0.70`, `85%`, zero external nodes): Turns cloned static Turbo poses into fresh angles, poses, and expressions on the exact same seed — toggle OFF in `[2-7]` only when locking an exact layout for minor prompt edits.
 
-### Option 2 — Manual `git clone`
-1. **Install This Custom Node Pack (Required)**:  
-   https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio
-   ```bash
-   cd ComfyUI/custom_nodes
-   git clone https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio.git
-   cd ComfyUI-Z-Image-Pro-Studio
-   pip install -r requirements.txt
-   ```
-2. **Community Node Packs (via ComfyUI Manager)**:
-   * **Required**: `rgthree-comfy`
-   * **Optional (only if enabling Zone 4/5 or GGUF)**: `ComfyUI-Impact-Pack` + `ComfyUI-Impact-Subpack` (Zone 4), `ComfyUI_UltimateSDUpscale` (Zone 5), `ComfyUI-KJNodes` (SageAttention, bypassed by default), `ComfyUI-GGUF` (only for `Z_Image_Pro_Studio_GGUF.json`)
+![Seed Variance OFF vs ON Real Comparison](https://raw.githubusercontent.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/main/assets/showcase_2_auraflow_and_daemon.png)
 
----
+### 2. Native `SeedVR2 3B INT8` 1-Step 2K Restoration `[5-2]` + `[4-1..4-5]` Selective Detailers
+* Draft at `896×1152`, then polish to **`1792×2304` 2K** with `[4-1/4-2]` + `[5-2] SeedVR2 2K` enabled (`[5-2]` alone recommended over `5-1` for seam-free eyelashes, iris catchlights, skin pores, and fabric texture with CIELAB color lock).
+* **`🔞 [4-5]` Optional Intimate & Body Detailer (NSFW):** Pre-wired with `vagina-v4.2.pt` (1-click downloadable, bypassed by default so SFW users never see errors). Swap `[4-5a]` freely with any female/male chest, body, or intimate YOLO `.pt` detector whenever needed.
 
-## Shared Encoders & Optional Models (1-Command Downloader on GitHub)
+![Stage 1 Draft vs SeedVR2 2K Pure Coastal Proof](https://raw.githubusercontent.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/main/assets/showcase_1_preview_vs_polish.png)
 
-Grab `download_optional_models.py` from the GitHub repository to fetch shared Z-Image encoders (`qwen_3_4b.safetensors`, `ae.safetensors`) or optional Zone 4 / Zone 5 models:
+![Stage 1 Draft vs SeedVR2 2K Resort Glam Restoration](https://raw.githubusercontent.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/main/assets/showcase_4_glam_2k_restoration.png)
 
-```bash
-python download_optional_models.py --group encoders
-python download_optional_models.py --group detailers
-python download_optional_models.py --group upscaler
-# Or interactive menu:
-python download_optional_models.py
-```
+### 3. Native `Fun ControlNet Union 2.1` `[1-C]`
+* Drop a Canny/Depth/OpenPose/Inpaint guide into `[1-C2]` and toggle `[1-C]` **ON** in `[2-7]`. *(Turbo defaults: `8 steps / CFG 1.0 / euler / simple`; Z-Image Base: `25–30 steps / CFG 3.5–4.5`.)*
 
 ---
 
-## Credits & Attribution
-Integrated workflow rig and controller nodes built upon open-source work by **Alibaba Tongyi-MAI** (Z-Image & Qwen3-4B), **Black Forest Labs** (`ae.safetensors`), **comfyanonymous** (ComfyUI & split text encoders/VAE), **city96** (`ComfyUI-GGUF`), **rgthree**, **ltdrdata**, **kijai**, **ssitu**, **xinntao / ai-forever**, **Bingsu**, and **Meta** (SAM).
+## Installation & 1-Command Model Downloader (GitHub)
 
-MIT License — full source, node documentation, and official download table at:  
-https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio
+* **ComfyUI-Manager / Comfy Registry**: Search **`Z-Image Pro Studio`** or run `comfy node install z-image-pro-studio`.
+* **Required / Optional Packs**: `rgthree-comfy` *(required)*; optional: `ComfyUI-Impact-Pack` + `Subpack`, `ComfyUI_UltimateSDUpscale`, `ComfyUI-GGUF` *(GGUF edition)*.
+* **1-Click Models + GitHub Downloader**: Both JSONs embed `properties.models` across all **13 model/YOLO/upscaler loaders** for ComfyUI's built-in Missing Models popup, or grab `download_optional_models.py` on GitHub:
+  * `python download_optional_models.py --group encoders` (`qwen_3_4b.safetensors` + `ae.safetensors`)
+  * `python download_optional_models.py --group detailers` (`sam_vit_b_01ec64.pth`, `face_yolov8m.pt`, `Eyeful_v2-Paired.pt`, `hand_yolov8s.pt`, `foot-yolov8x-v20.pt`)
+  * `python download_optional_models.py --group upscaler` (`RealESRGAN_x2.pth`) · `--group controlnet` (`Fun ControlNet 2.1 Lite`) · `--group seedvr2` (`SeedVR2 3B INT8` + `EMA VAE`) · `--group intimate` *(opt-in `vagina-v4.2.pt`)*
+
+MIT License — https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio

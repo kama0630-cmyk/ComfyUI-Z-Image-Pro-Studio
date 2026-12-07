@@ -3,7 +3,8 @@
 Provides 3-mode T2I/I2I/Inpaint lazy switching, 13-preset native 16-channel Z-Image latent
 resolution selection, 4-stage Fast Preview & Selective Polish switching with RAM caching,
 lazy final save gating, Flow-Matching Detail Daemon sigma curve patching, post-refiner
-soft-blend/detail/sensor-grain finishing, and lightweight built-in VRAM cleanup.
+soft-blend/detail/sensor-grain finishing, lightweight built-in VRAM cleanup,
+conditioning Seed Variance diversity enhancer, and optional branch routing.
 """
 
 from __future__ import annotations
@@ -455,3 +456,95 @@ class ZImageStudioVRAMCleanup:
         except Exception:
             pass
         return (image,)
+
+
+class ZImageStudioSeedVariance:
+    """Injects deterministic variance into conditioning token embeddings to break Turbo same-face/pose collapse."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "conditioning": ("CONDITIONING",),
+                "enabled": ("BOOLEAN", {"default": True}),
+                "seed": ("INT", {"default": 0, "min": 0, "max": 0xFFFFFFFFFFFFFFFF}),
+                "strength": ("FLOAT", {"default": 0.70, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "randomize_percent": ("FLOAT", {"default": 85.0, "min": 5.0, "max": 100.0, "step": 5.0}),
+            },
+            "optional": {
+                "apply_to_pooled": ("BOOLEAN", {"default": False}),
+            },
+        }
+
+    RETURN_TYPES = ("CONDITIONING",)
+    RETURN_NAMES = ("conditioning",)
+    FUNCTION = "apply"
+    CATEGORY = "Z-Image Pro Studio"
+
+    @staticmethod
+    def _perturb_tensor(tensor, gen, strength: float, pct: float):
+        import torch
+
+        if tensor is None or not torch.is_tensor(tensor) or tensor.numel() == 0:
+            return tensor
+        orig_dtype = tensor.dtype
+        orig_device = tensor.device
+        t_f = tensor.detach().to(device="cpu", dtype=torch.float32)
+        std = t_f.std(dim=-1, keepdim=True).clamp_min(1e-6)
+        noise = torch.randn(t_f.shape, generator=gen, dtype=torch.float32) * std * float(strength)
+        if pct < 99.9:
+            mask = (torch.rand(t_f.shape, generator=gen, dtype=torch.float32) < (pct / 100.0)).to(torch.float32)
+            noise = noise * mask
+        orig_norm = t_f.norm(dim=-1, keepdim=True).clamp_min(1e-6)
+        perturbed = t_f + noise
+        new_norm = perturbed.norm(dim=-1, keepdim=True).clamp_min(1e-6)
+        # Preserve token embedding norm so prompt meaning stays intact while diversifying layout/identity
+        perturbed = perturbed * (orig_norm / new_norm)
+        return perturbed.to(device=orig_device, dtype=orig_dtype)
+
+    def apply(self, conditioning, enabled=True, seed=0, strength=0.70, randomize_percent=85.0, apply_to_pooled=False):
+        if not enabled or abs(float(strength)) < 1e-4 or float(randomize_percent) <= 0.0:
+            return (conditioning,)
+
+        import torch
+
+        gen = torch.Generator(device="cpu")
+        gen.manual_seed(int(seed) & 0xFFFFFFFFFFFFFFFF)
+        pct = max(0.0, min(100.0, float(randomize_percent)))
+        s_val = float(strength)
+
+        out_cond = []
+        for entry in conditioning:
+            t = entry[0]
+            meta = dict(entry[1]) if len(entry) > 1 and isinstance(entry[1], dict) else {}
+            t_new = self._perturb_tensor(t, gen, s_val, pct)
+            if apply_to_pooled and "pooled_output" in meta and meta["pooled_output"] is not None:
+                meta["pooled_output"] = self._perturb_tensor(meta["pooled_output"], gen, s_val * 0.5, pct)
+            out_cond.append([t_new, meta])
+        return (out_cond,)
+
+
+class ZImageStudioOptionalRoute:
+    """Pass-through router that returns override_image when active, or falls back to base_image when bypassed."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "base_image": ("IMAGE",),
+            },
+            "optional": {
+                "override_image": ("IMAGE",),
+            },
+        }
+
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("image",)
+    FUNCTION = "route"
+    CATEGORY = "Z-Image Pro Studio"
+
+    def route(self, base_image, override_image=None):
+        if override_image is not None and not isinstance(override_image, ExecutionBlocker):
+            return (override_image,)
+        return (base_image,)
+

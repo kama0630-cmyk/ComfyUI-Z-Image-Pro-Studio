@@ -4,3 +4,4 @@ download_optional_models.py
 __pycache__/
 *.pyc
 .git/
+.ruff_cache/

@@ -3,9 +3,11 @@ from .studio_controllers import (
     ZImageStudioDetailDaemonPatcher,
     ZImageStudioFinalSaveGate,
     ZImageStudioModeSwitch,
+    ZImageStudioOptionalRoute,
     ZImageStudioPreviewPolishSwitch,
     ZImageStudioQualityMaster,
     ZImageStudioResolutionSelector,
+    ZImageStudioSeedVariance,
     ZImageStudioVRAMCleanup,
 )
 
@@ -13,6 +15,8 @@ try:
     ensure_sageattention_safe_fallback()
 except Exception:
     pass
+
+WEB_DIRECTORY = "./web"
 
 NODE_CLASS_MAPPINGS = {
     "ZImageStudioModeSwitch": ZImageStudioModeSwitch,
@@ -22,6 +26,8 @@ NODE_CLASS_MAPPINGS = {
     "ZImageStudioDetailDaemonPatcher": ZImageStudioDetailDaemonPatcher,
     "ZImageStudioQualityMaster": ZImageStudioQualityMaster,
     "ZImageStudioVRAMCleanup": ZImageStudioVRAMCleanup,
+    "ZImageStudioSeedVariance": ZImageStudioSeedVariance,
+    "ZImageStudioOptionalRoute": ZImageStudioOptionalRoute,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -32,6 +38,8 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "ZImageStudioDetailDaemonPatcher": "Z-Image Studio Detail Daemon Patcher",
     "ZImageStudioQualityMaster": "Z-Image Studio Quality Master Finisher",
     "ZImageStudioVRAMCleanup": "Z-Image Studio VRAM Cleanup Pass-Through",
+    "ZImageStudioSeedVariance": "Z-Image Studio Seed Variance Enhancer",
+    "ZImageStudioOptionalRoute": "Z-Image Studio Optional Branch Router",
 }
 
-__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"]
+__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]

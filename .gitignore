@@ -3,6 +3,8 @@ __pycache__/
 *$py.class
 *.so
 .Python
+.ruff_cache/
+node.zip
 build/
 dist/
 *.egg-info/

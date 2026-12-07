@@ -1,7 +1,7 @@
 [project]
 name = "z-image-pro-studio"
-description = "All-in-one ComfyUI custom nodes and workflows for Z-Image: 4-Stage Fast Preview & Polish Switch, 16-channel resolution presets, AuraFlow Flow-Matching Detail Daemon, 5-part selective SAM detailers, 1.5x refiner & quality finisher, and built-in VRAM cleanup."
-version = "1.0.1"
+description = "All-in-one ComfyUI custom nodes and V2.0 workflows for Z-Image: 1-Click LED Cockpit, Seed Variance [1-B], Fun ControlNet Union 2.1 [1-C], SeedVR2 3B INT8 2K [5-2], 4-Stage Fast Preview & Polish Switch, Flow-Matching Detail Daemon, and 5-part selective SAM detailers."
+version = "2.0.0"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 dependencies = []
@@ -14,5 +14,5 @@ Issues = "https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/issues"
 
 [tool.comfy]
 PublisherId = "kama0630"
-DisplayName = "Z-Image Pro Studio (Fast Preview, Polish & Detail Daemon)"
+DisplayName = "Z-Image Pro Studio V2.0 (Seed Variance, ControlNet 2.1, SeedVR2 2K & LED Cockpit)"
 Icon = ""

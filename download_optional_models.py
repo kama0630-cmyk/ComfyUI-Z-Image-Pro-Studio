@@ -2,9 +2,12 @@
 """Optional & shared encoder/utility model downloader for ComfyUI-Z-Image-Pro-Studio.
 
 Downloads:
-  - encoders : Shared Z-Image Qwen3-4B text encoder (qwen_3_4b.safetensors) and 16-ch VAE (ae.safetensors)
-  - detailers: Optional Zone 4 detailer core models (SAM ViT-B, face_yolov8m, hand_yolov8s)
-  - upscaler : Optional Zone 5 2x base upscaler (RealESRGAN_x2)
+  - encoders   : Shared Z-Image Qwen3-4B text encoder (qwen_3_4b.safetensors) and 16-ch VAE (ae.safetensors)
+  - detailers  : Optional Zone 4-1..4-4 detailer models (SAM ViT-B, face_yolov8m, Eyeful_v2-Paired, hand_yolov8s, foot-yolov8x-v20)
+  - upscaler   : Optional Zone 5-1 2x base upscaler (RealESRGAN_x2)
+  - seedvr2    : Optional Zone 5-2 next-gen 1-step 2K upscaler (seedvr2_3b_int8_convrot + seedvr2_ema_vae_fp16)
+  - controlnet : Optional Zone 1-C Fun ControlNet Union 2.1 Lite (1.88 GB)
+  - intimate   : Opt-in Zone 4-5 adult anatomy YOLO detector (vagina-v4.2.pt; NOT included in --group all)
 
 Zero third-party checkpoints or LoRAs are bundled or promoted. Select any Z-Image
 diffusion model (.safetensors or .gguf) you prefer in Zone 1.
@@ -50,7 +53,7 @@ MODELS: list[ModelSpec] = [
         group="detailers",
         rel_path="sams/sam_vit_b_01ec64.pth",
         url="https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth",
-        description="Meta SAM ViT-B segmenter (seamless contour masking in Zone 4-0)",
+        description="Meta SAM ViT-B segmenter (seamless contour masking in Zone 1-4)",
     ),
     ModelSpec(
         key="face_yolov8m",
@@ -60,28 +63,73 @@ MODELS: list[ModelSpec] = [
         description="YOLOv8m face detector (Zone 4-1 Face Detailer)",
     ),
     ModelSpec(
+        key="eyeful_v2",
+        group="detailers",
+        rel_path="ultralytics/bbox/Eyeful_v2-Paired.pt",
+        url="https://huggingface.co/ashllay/YOLO_Models/resolve/main/bbox/Eyeful_v2-Paired.pt",
+        description="Eyeful v2 paired iris/lashes detector (Zone 4-2 Eyes Detailer)",
+    ),
+    ModelSpec(
         key="hand_yolov8s",
         group="detailers",
         rel_path="ultralytics/bbox/hand_yolov8s.pt",
         url="https://huggingface.co/Bingsu/adetailer/resolve/main/hand_yolov8s.pt",
         description="YOLOv8s hand detector (Zone 4-3 Hands Detailer)",
     ),
-    # Group: upscaler (Zone 5 Optional Refiner)
+    ModelSpec(
+        key="foot_yolov8x",
+        group="detailers",
+        rel_path="ultralytics/bbox/foot-yolov8x-v20.pt",
+        url="https://huggingface.co/vladmandic/yolo-detailers/resolve/main/foot-yolov8x-v20.pt",
+        description="YOLOv8x feet/lower-body detector (Zone 4-4 Feet Detailer)",
+    ),
+    # Group: upscaler (Zone 5-1 Optional Classic Refiner)
     ModelSpec(
         key="realesrgan_x2",
         group="upscaler",
         rel_path="upscale_models/RealESRGAN_x2.pth",
         url="https://huggingface.co/ai-forever/Real-ESRGAN/resolve/main/RealESRGAN_x2.pth",
-        description="RealESRGAN 2x upscaler base (Zone 5 Full-Frame Refiner)",
+        description="RealESRGAN 2x upscaler base (Zone 5-1 Classic Refiner)",
+    ),
+    # Group: seedvr2 (Zone 5-2 Next-Gen 1-Step 2K AI Upscaler)
+    ModelSpec(
+        key="seedvr2_3b_int8",
+        group="seedvr2",
+        rel_path="diffusion_models/seedvr2_3b_int8_convrot.safetensors",
+        url="https://huggingface.co/Comfy-Org/SeedVR2/resolve/main/diffusion_models/seedvr2_3b_int8_convrot.safetensors",
+        description="SeedVR2 3B INT8 1-step restoration & 2K upscaler (Zone 5-2)",
+    ),
+    ModelSpec(
+        key="seedvr2_vae",
+        group="seedvr2",
+        rel_path="vae/seedvr2_ema_vae_fp16.safetensors",
+        url="https://huggingface.co/Comfy-Org/SeedVR2/resolve/main/vae/seedvr2_ema_vae_fp16.safetensors",
+        description="SeedVR2 dedicated EMA FP16 VAE (Zone 5-2)",
+    ),
+    # Group: controlnet (Zone 1-C Fun ControlNet Union 2.1 Lite)
+    ModelSpec(
+        key="fun_cnet_lite",
+        group="controlnet",
+        rel_path="model_patches/Z-Image-Turbo-Fun-Controlnet-Union-2.1-lite-2602-8steps.safetensors",
+        url="https://huggingface.co/alibaba-pai/Z-Image-Turbo-Fun-Controlnet-Union-2.1/resolve/main/Z-Image-Turbo-Fun-Controlnet-Union-2.1-lite-2602-8steps.safetensors",
+        description="Z-Image-Turbo Fun ControlNet Union 2.1 Lite 8-step (Zone 1-C, 1.88 GB)",
+    ),
+    # Group: intimate (Opt-in Zone 4-5 NSFW Anatomy & Body Detailer)
+    ModelSpec(
+        key="intimate_yolo",
+        group="intimate",
+        rel_path="ultralytics/bbox/vagina-v4.2.pt",
+        url="https://huggingface.co/kuuroo/U_ltralytics/resolve/main/bbox/vagina-v4.2.pt",
+        description="Optional adult anatomy YOLO detector for Zone 4-5 (swappable with any chest/body/intimate .pt)",
     ),
 ]
 
 SPECIALIZED_DETECTOR_NOTE = (
-    "Note on optional community detectors (Zone 4-2 Eyes / 4-4 Feet / 4-5 Optional Custom Detailer):\n"
-    "  Community detectors such as Eyeful_v2-Paired.pt, foot-yolov8x-v20.pt, or any\n"
-    "  specialized anatomy / custom YOLO bbox model are optional and not mirrored by\n"
-    "  this script. Install them into models/ultralytics/bbox/, or pick any installed\n"
-    "  detector inside those Zone 4 nodes."
+    "Note on Zone 4-5 (Optional Intimate & Body Detailer — NSFW):\n"
+    "  Zone 4-5 ships bypassed by default so SFW users never experience errors or extra\n"
+    "  downloads unless enabled. It is pre-wired with vagina-v4.2.pt (available via\n"
+    "  1-click Missing Models or `--group intimate`), and you can swap [4-5a] freely\n"
+    "  with any female/male chest, body, or intimate YOLO .pt inside models/ultralytics/bbox/."
 )
 
 
@@ -120,7 +168,7 @@ def download_file(spec: ModelSpec, models_dir: pathlib.Path, force: bool = False
     print(f"[DOWN] {spec.key} -> {dest}")
     print(f"       URL: {spec.url}")
 
-    req = urllib.request.Request(spec.url, headers={"User-Agent": "ComfyUI-Z-Image-Pro-Studio/1.0"})
+    req = urllib.request.Request(spec.url, headers={"User-Agent": "ComfyUI-Z-Image-Pro-Studio/2.0"})
     try:
         with urllib.request.urlopen(req, timeout=60) as resp, tmp_path.open("wb") as out_f:
             total = int(resp.headers.get("Content-Length") or 0)
@@ -170,23 +218,29 @@ def interactive_select(models_dir: pathlib.Path, force: bool) -> int:
     print("=== Z-Image Pro Studio — Optional & Shared Model Downloader ===")
     print(f"Models directory: {models_dir}\n")
     print("Choose a group to download:")
-    print("  1. encoders  — Shared Z-Image Qwen3-4B text encoder and 16-ch VAE (ae.safetensors)")
-    print("  2. detailers — Zone 4 Detailers core (SAM ViT-B, face_yolov8m, hand_yolov8s)")
-    print("  3. upscaler  — Zone 5 Full-Frame Refiner (RealESRGAN_x2)")
-    print("  4. all       — Download all 6 models above")
-    print("  5. list      — Show status & URLs only")
+    print("  1. encoders   — Shared Z-Image Qwen3-4B text encoder and 16-ch VAE (ae.safetensors)")
+    print("  2. detailers  — Zone 4-1..4-4 Detailers (SAM ViT-B, Face, Eyeful Eyes, Hands, Feet)")
+    print("  3. upscaler   — Zone 5-1 Classic Refiner (RealESRGAN_x2)")
+    print("  4. seedvr2    — Zone 5-2 Next-Gen SeedVR2 3B INT8 + EMA VAE")
+    print("  5. controlnet — Zone 1-C Fun ControlNet Union 2.1 Lite (1.88 GB)")
+    print("  6. all        — Download all 10 core/SFW models above (excludes opt-in intimate)")
+    print("  7. intimate   — Opt-in Zone 4-5 adult anatomy YOLO detector (vagina-v4.2.pt)")
+    print("  8. list       — Show status & URLs only")
     print("  0. exit\n")
 
-    choice = input("Enter choice [0-5]: ").strip()
+    choice = input("Enter choice [0-8]: ").strip()
     mapping = {
         "1": "encoders",
         "2": "detailers",
         "3": "upscaler",
-        "4": "all",
+        "4": "seedvr2",
+        "5": "controlnet",
+        "6": "all",
+        "7": "intimate",
     }
     if choice == "0" or not choice:
         return 0
-    if choice == "5":
+    if choice == "8":
         print_catalog(models_dir)
         return 0
     if choice not in mapping:
@@ -194,7 +248,7 @@ def interactive_select(models_dir: pathlib.Path, force: bool) -> int:
         return 1
 
     group = mapping[choice]
-    selected = MODELS if group == "all" else [m for m in MODELS if m.group == group]
+    selected = [m for m in MODELS if m.group != "intimate"] if group == "all" else [m for m in MODELS if m.group == group]
     for spec in selected:
         download_file(spec, models_dir, force=force)
     print("\n" + SPECIALIZED_DETECTOR_NOTE)
@@ -218,9 +272,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--group",
-        choices=["encoders", "detailers", "upscaler", "all"],
+        choices=["encoders", "detailers", "upscaler", "seedvr2", "controlnet", "intimate", "all"],
         default=None,
-        help="Download all models in the specified group.",
+        help="Download all models in the specified group ('all' downloads all SFW groups; 'intimate' is explicit opt-in).",
     )
     parser.add_argument(
         "--item",
@@ -248,7 +302,7 @@ def main(argv: list[str] | None = None) -> int:
     targets: list[ModelSpec] = []
     if args.group:
         if args.group == "all":
-            targets.extend(MODELS)
+            targets.extend(m for m in MODELS if m.group != "intimate")
         else:
             targets.extend(m for m in MODELS if m.group == args.group)
     if args.item:
