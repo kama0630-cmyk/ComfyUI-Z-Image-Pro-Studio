@@ -152,3 +152,8 @@ All 9 nodes use independent `ZImageStudio*` IDs (zero collision with `Krea2`, `S
 ## Credits & License
 Built upon open-source work by **Alibaba Tongyi-MAI / PAI**, **ByteDance Seed** (SeedVR2), **Black Forest Labs**, **comfyanonymous**, **city96**, **rgthree**, **ltdrdata**, **ssitu**, **xinntao / ai-forever**, **Bingsu**, and **Meta** (SAM).  
 MIT License — see [LICENSE](LICENSE).
+
+---
+
+## Support & Community — Kama Pro Studio
+> ☕ **Support Kama Pro Studio:** If these free open-source workflows save you time, you can buy me a coffee at [**ko-fi.com/kamaprostudio**](https://ko-fi.com/kamaprostudio) or follow release updates and 2K previews on X [**@kamaprostudio**](https://x.com/kamaprostudio) — thank you for your support!
