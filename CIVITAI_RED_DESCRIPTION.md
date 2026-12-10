@@ -1,7 +1,6 @@
 # Z-Image Pro Studio V2.0 — 1-Click LED Cockpit, Seed Variance, ControlNet 2.1 & SeedVR2 2K
 
-> **v2.0.0 Release** — Works on **any Z-Image-capable GPU** (**8GB–12GB+ VRAM**; BF16, FP8, and GGUF Q4–Q8 supported). Includes both **`.safetensors` (`ZImage_Pro_Studio_v2.0.json`)** and **`GGUF` (`ZImage_Pro_Studio_GGUF_v2.0.json`)** editions on a clean **63-node / 13-group** cockpit with **4 In-Canvas Scrollbooks**, **`properties.models` 1-click auto-download**, and bypassed optional zones so first runs work with **zero errors**.  
-> **Verification Environment:** Tested and verified on **NVIDIA RTX 3080 Ti (12GB VRAM)**.
+> **v2.0.0 Release** — Model-agnostic Z-Image studio rig (BF16, FP8, and GGUF Q4–Q8 supported). Includes both **`.safetensors` (`ZImage_Pro_Studio_v2.0.json`)** and **`GGUF` (`ZImage_Pro_Studio_GGUF_v2.0.json`)** editions on a clean **63-node / 13-group** cockpit with **4 In-Canvas Scrollbooks**, **`properties.models` 1-click auto-download**, and bypassed optional zones so first runs work with **zero errors**.  
 
 ![Z-Image Pro Studio V2.0](https://raw.githubusercontent.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio/main/assets/banner_zimage_pro_studio.png)
 

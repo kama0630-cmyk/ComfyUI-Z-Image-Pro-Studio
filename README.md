@@ -6,8 +6,7 @@ An integrated, model-agnostic ComfyUI studio rig, **1-Click LED Cockpit UI**, an
 
 Built on a symmetrical **5-Row, 13-Group, 63-Node** studio layout with **4 In-Canvas Markdown Scrollbooks**, **9 central toggle switches**, **4-Stage Fast Preview & Selective Polish**, **built-in `Seed Variance`**, **native `Fun ControlNet Union 2.1`**, and **native `SeedVR2 3B INT8` 1-Step 2K AI Restoration** — plus embedded **`properties.models` 1-click auto-download links** so both beginners and power users with custom checkpoints/LoRAs can run with zero errors.
 
-> **Hardware Compatibility:** Runs on **any Z-Image-capable GPU** (**8GB–12GB+ VRAM**; BF16, FP8, and GGUF Q4–Q8 supported). ControlNet, 4-1..4-5 Detailers, Classic Refiner, and SeedVR2 2K start **bypassed by default** so base Stage 1 stays ultra-fast on any card.  
-> **Verification Environment:** Tested and verified on **NVIDIA RTX 3080 Ti (12GB VRAM)**.
+> **Zero-Error First Run:** Model-agnostic Z-Image studio rig (BF16, FP8, and GGUF Q4–Q8 supported). ControlNet, 4-1..4-5 Detailers, Classic Refiner, and SeedVR2 2K start **bypassed by default** so base Stage 1 stays ultra-fast.  
 
 ## Visual Quick-Start (Zero-Error Setup in 3 Clicks)
 
@@ -23,7 +22,7 @@ Built on a symmetrical **5-Row, 13-Group, 63-Node** studio layout with **4 In-Ca
 ![Seed Variance OFF vs ON Real Comparison](assets/showcase_2_auraflow_and_daemon.png)
 
 2. **Native `SeedVR2 3B INT8` 1-Step 2K AI Upscaler `[5-2]` + `4-1..4-5` Selective Detailers**
-   - Uses ComfyUI's native `SeedVR2Preprocess` → `VAEEncodeTiled` → `SeedVR2Conditioning` → `KSampler (1 step)` → `VAEDecodeTiled` → `SeedVR2PostProcessing (CIELAB)` pipeline with `ZImageStudioOptionalRoute` (`[B-5]`) and built-in `ZImageStudioVRAMCleanup` to restore `1792×2304` 2K lashes, eyes, skin pores, and fabric weave cleanly inside 12GB VRAM without tile seams.
+   - Uses ComfyUI's native `SeedVR2Preprocess` → `VAEEncodeTiled` → `SeedVR2Conditioning` → `KSampler (1 step)` → `VAEDecodeTiled` → `SeedVR2PostProcessing (CIELAB)` pipeline with `ZImageStudioOptionalRoute` (`[B-5]`) and built-in `ZImageStudioVRAMCleanup` to restore `1792×2304` 2K lashes, eyes, skin pores, and fabric weave cleanly without tile seams.
 
 ![Stage 1 Draft vs SeedVR2 2K Pure Coastal Proof](assets/showcase_1_preview_vs_polish.png)
 
