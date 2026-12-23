@@ -1,6 +1,7 @@
 from .sage_fallback import ensure_sageattention_safe_fallback
 from .studio_controllers import (
     ZImageStudioDetailDaemonPatcher,
+    ZImageStudioEngineSampler,
     ZImageStudioFinalSaveGate,
     ZImageStudioModeSwitch,
     ZImageStudioOptionalRoute,
@@ -28,6 +29,7 @@ NODE_CLASS_MAPPINGS = {
     "ZImageStudioVRAMCleanup": ZImageStudioVRAMCleanup,
     "ZImageStudioSeedVariance": ZImageStudioSeedVariance,
     "ZImageStudioOptionalRoute": ZImageStudioOptionalRoute,
+    "ZImageStudioEngineSampler": ZImageStudioEngineSampler,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -40,6 +42,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "ZImageStudioVRAMCleanup": "Z-Image Studio VRAM Cleanup Pass-Through",
     "ZImageStudioSeedVariance": "Z-Image Studio Seed Variance Enhancer",
     "ZImageStudioOptionalRoute": "Z-Image Studio Optional Branch Router",
+    "ZImageStudioEngineSampler": "Z-Image Studio 4-Mode Engine Sampler (Lazy)",
 }
 
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]

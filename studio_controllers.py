@@ -548,3 +548,242 @@ class ZImageStudioOptionalRoute:
             return (override_image,)
         return (base_image,)
 
+
+class ZImageStudioEngineSampler:
+    """4-mode lazy-loading Z-Image Engine Sampler with single-latent Split-Sigma hybrid support.
+
+    Only loads the checkpoint(s) required by the selected mode:
+    - 1: Fast Base (Base + Fun-Lora-Distill 8s, cfg=1.0) -> loads distill_model + detailer_distill_opt
+    - 2: Master Base (Pure Base 20s, cfg=master_cfg, real negative) -> loads base_model + detailer_distill_opt
+    - 3: Hybrid ZiB->ZiT (Single-latent Split-Sigma Base->Turbo) -> loads base_model + turbo_model
+    - 4: Pure Turbo (ZiT standalone 8s, cfg=1.0) -> loads turbo_model only
+    """
+
+    ENGINE_MODES = [
+        "1: [Fast Base] ⚡ 8-Step Fast · All Genres (Base + Distill)",
+        "2: [Master Base] 🎨 20-Step Precision · Full CFG/Neg (Pure Base)",
+        "3: [Hybrid ZiB→ZiT] 🔀 14-Step Hybrid (Base Layout → Turbo Finish)",
+        "4: [Pure Turbo] 🚀 8-Step Direct Turbo (ZiT Standalone)",
+    ]
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        import comfy.samplers
+
+        return {
+            "required": {
+                "engine_mode": (cls.ENGINE_MODES, {"default": cls.ENGINE_MODES[0]}),
+                "positive": ("CONDITIONING",),
+                "negative": ("CONDITIONING",),
+                "latent_image": ("LATENT",),
+                "seed": ("INT", {"default": 0, "min": 0, "max": 0xFFFFFFFFFFFFFFFF, "control_after_generate": True}),
+                "denoise": ("FLOAT", {"default": 1.0, "min": 0.05, "max": 1.0, "step": 0.01}),
+                "fast_steps": ("INT", {"default": 8, "min": 2, "max": 30, "step": 1}),
+                "master_steps": ("INT", {"default": 20, "min": 8, "max": 60, "step": 1}),
+                "master_cfg": ("FLOAT", {"default": 4.0, "min": 1.0, "max": 10.0, "step": 0.1}),
+                "hybrid_steps": ("INT", {"default": 14, "min": 6, "max": 40, "step": 1}),
+                "hybrid_split": ("INT", {"default": 8, "min": 2, "max": 35, "step": 1}),
+                "sampler_name": (comfy.samplers.KSampler.SAMPLERS, {"default": "res_multistep"}),
+                "scheduler": (comfy.samplers.KSampler.SCHEDULERS, {"default": "simple"}),
+            },
+            "optional": {
+                "distill_model": ("MODEL", {"lazy": True}),
+                "base_model": ("MODEL", {"lazy": True}),
+                "turbo_model": ("MODEL", {"lazy": True}),
+                "detailer_distill_opt": ("MODEL", {"lazy": True}),
+            },
+        }
+
+    RETURN_TYPES = ("LATENT", "MODEL")
+    RETURN_NAMES = ("latent", "detailer_model")
+    FUNCTION = "sample"
+    CATEGORY = "Z-Image Pro Studio"
+
+    def check_lazy_status(
+        self,
+        engine_mode,
+        positive,
+        negative,
+        latent_image,
+        seed,
+        denoise,
+        fast_steps,
+        master_steps,
+        master_cfg,
+        hybrid_steps,
+        hybrid_split,
+        sampler_name,
+        scheduler,
+        distill_model=None,
+        base_model=None,
+        turbo_model=None,
+        detailer_distill_opt=None,
+    ):
+        m = str(engine_mode)
+        needed = []
+        if m.startswith("1:"):
+            if distill_model is None:
+                needed.append("distill_model")
+            if detailer_distill_opt is None:
+                needed.append("detailer_distill_opt")
+        elif m.startswith("2:"):
+            if base_model is None:
+                needed.append("base_model")
+            if detailer_distill_opt is None:
+                needed.append("detailer_distill_opt")
+        elif m.startswith("3:"):
+            if base_model is None:
+                needed.append("base_model")
+            if turbo_model is None:
+                needed.append("turbo_model")
+        else:
+            if turbo_model is None:
+                needed.append("turbo_model")
+        return needed
+
+    @staticmethod
+    def _zero_cond(cond):
+        import torch
+
+        out = []
+        for entry in cond:
+            t = entry[0]
+            meta = dict(entry[1]) if len(entry) > 1 and isinstance(entry[1], dict) else {}
+            if "pooled_output" in meta and meta["pooled_output"] is not None:
+                meta["pooled_output"] = torch.zeros_like(meta["pooled_output"])
+            out.append([torch.zeros_like(t), meta])
+        return out
+
+    @staticmethod
+    def _calc_sigmas(model, scheduler: str, steps: int, denoise: float):
+        import comfy.samplers
+        import torch
+
+        steps = max(1, int(steps))
+        denoise = max(0.0, min(1.0, float(denoise)))
+        if denoise <= 0.0:
+            return torch.FloatTensor([])
+        total_steps = steps if denoise >= 0.9999 else max(steps, int(round(steps / denoise)))
+        sigmas = comfy.samplers.calculate_sigmas(model.get_model_object("model_sampling"), scheduler, total_steps).cpu()
+        return sigmas[-(steps + 1):]
+
+    @staticmethod
+    def _run_guider_pass(model, pos, neg, cfg: float, sampler_name: str, sigmas, latent_dict, seed: int, add_noise: bool):
+        import comfy.model_management
+        import comfy.sample
+        import comfy.samplers
+        import comfy.utils
+        import latent_preview
+        import torch
+
+        out_dict = latent_dict.copy()
+        samples = out_dict["samples"]
+        samples = comfy.sample.fix_empty_latent_channels(model, samples)
+        out_dict["samples"] = samples
+
+        noise_mask = out_dict.get("noise_mask", None)
+        if add_noise:
+            batch_inds = out_dict.get("batch_index", None)
+            noise = comfy.sample.prepare_noise(samples, int(seed), batch_inds)
+        else:
+            noise = torch.zeros_like(samples)
+
+        guider = comfy.samplers.CFGGuider(model)
+        guider.set_conds(pos, neg)
+        guider.set_cfg(float(cfg))
+        sampler = comfy.samplers.sampler_object(sampler_name)
+        n_steps = max(1, int(sigmas.shape[-1]) - 1)
+        callback = latent_preview.prepare_callback(model, n_steps)
+        disable_pbar = not comfy.utils.PROGRESS_BAR_ENABLED
+        result = guider.sample(
+            noise,
+            samples,
+            sampler,
+            sigmas,
+            denoise_mask=noise_mask,
+            callback=callback,
+            disable_pbar=disable_pbar,
+            seed=int(seed),
+        )
+        out_dict["samples"] = result.to(comfy.model_management.intermediate_device())
+        return out_dict
+
+    def sample(
+        self,
+        engine_mode,
+        positive,
+        negative,
+        latent_image,
+        seed=0,
+        denoise=1.0,
+        fast_steps=8,
+        master_steps=20,
+        master_cfg=4.0,
+        hybrid_steps=14,
+        hybrid_split=8,
+        sampler_name="res_multistep",
+        scheduler="simple",
+        distill_model=None,
+        base_model=None,
+        turbo_model=None,
+        detailer_distill_opt=None,
+    ):
+        import comfy.utils  # noqa: F401
+
+        m = str(engine_mode)
+        if m.startswith("1:"):
+            if distill_model is None:
+                raise ValueError("[ZImageStudioEngineSampler] distill_model is required for mode 1 (Fast Base).")
+            sigmas = self._calc_sigmas(distill_model, scheduler, fast_steps, denoise)
+            out_lat = self._run_guider_pass(
+                distill_model, positive, self._zero_cond(positive), 1.0,
+                sampler_name, sigmas, latent_image, seed, add_noise=True,
+            )
+            det_model = detailer_distill_opt if detailer_distill_opt is not None else distill_model
+            return (out_lat, det_model)
+
+        if m.startswith("2:"):
+            if base_model is None:
+                raise ValueError("[ZImageStudioEngineSampler] base_model is required for mode 2 (Master Base).")
+            sigmas = self._calc_sigmas(base_model, scheduler, master_steps, denoise)
+            out_lat = self._run_guider_pass(
+                base_model, positive, negative, float(master_cfg),
+                sampler_name, sigmas, latent_image, seed, add_noise=True,
+            )
+            det_model = detailer_distill_opt if detailer_distill_opt is not None else base_model
+            return (out_lat, det_model)
+
+        if m.startswith("3:"):
+            if base_model is None or turbo_model is None:
+                raise ValueError("[ZImageStudioEngineSampler] Both base_model and turbo_model are required for mode 3 (Hybrid).")
+            sigmas = self._calc_sigmas(base_model, scheduler, hybrid_steps, denoise)
+            total_len = int(sigmas.shape[-1])
+            if total_len < 3:
+                out_lat = self._run_guider_pass(
+                    base_model, positive, negative, float(master_cfg),
+                    sampler_name, sigmas, latent_image, seed, add_noise=True,
+                )
+                return (out_lat, turbo_model)
+            split = max(1, min(int(hybrid_split), total_len - 2))
+            high_sigmas = sigmas[: split + 1]
+            low_sigmas = sigmas[split:]
+            LOGGER.info(f"[Z-Image EngineSampler] Hybrid ZiB->ZiT: steps={total_len-1}, split={split}, cfg={master_cfg}")
+            pass1 = self._run_guider_pass(
+                base_model, positive, negative, float(master_cfg),
+                sampler_name, high_sigmas, latent_image, seed, add_noise=True,
+            )
+            pass2 = self._run_guider_pass(
+                turbo_model, positive, self._zero_cond(positive), 1.0,
+                sampler_name, low_sigmas, pass1, seed, add_noise=False,
+            )
+            return (pass2, turbo_model)
+
+        if turbo_model is None:
+            raise ValueError("[ZImageStudioEngineSampler] turbo_model is required for mode 4 (Pure Turbo).")
+        sigmas = self._calc_sigmas(turbo_model, scheduler, fast_steps, denoise)
+        out_lat = self._run_guider_pass(
+            turbo_model, positive, self._zero_cond(positive), 1.0,
+            sampler_name, sigmas, latent_image, seed, add_noise=True,
+        )
+        return (out_lat, turbo_model)
+

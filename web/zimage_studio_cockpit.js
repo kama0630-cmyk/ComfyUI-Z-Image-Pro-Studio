@@ -68,6 +68,23 @@ const AIO_BUTTONS = [
     { label: "Inpaint", sub: "Mask Edit", activeBg: "#8842c8", border: "#d3adf7" },
 ];
 
+const ENGINE_BUTTONS = [
+    { label: "1. Fast Base", sub: "8-Step · All Genres", activeBg: "#1d6fd6", border: "#66b2ff", nodeColor: "#1a5fb4", nodeBg: "#102845" },
+    { label: "2. Master Base", sub: "20-Step · Full CFG / Neg", activeBg: "#1a9c5b", border: "#5ce09e", nodeColor: "#1b7a4a", nodeBg: "#0f3321" },
+    { label: "3. Hybrid ZiB→ZiT", sub: "14-Step · Base → Turbo", activeBg: "#d48806", border: "#ffd666", nodeColor: "#b57600", nodeBg: "#3b2800" },
+    { label: "4. Pure Turbo", sub: "8-Step · ZiT Standalone", activeBg: "#8842c8", border: "#d3adf7", nodeColor: "#6e32a8", nodeBg: "#28143d" },
+];
+
+const ENGINE_ADV_WIDGETS = [
+    "fast_steps",
+    "master_steps",
+    "master_cfg",
+    "hybrid_steps",
+    "hybrid_split",
+    "sampler_name",
+    "scheduler",
+];
+
 function drawRoundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     if (typeof ctx.roundRect === "function") {
@@ -689,6 +706,193 @@ app.registerExtension({
                 };
 
                 insertWidgetAfter(node, modeWidget, aioWidget);
+                return res;
+            };
+            return;
+        }
+
+        if (nodeData?.name === "ZImageStudioEngineSampler") {
+            const origOnNodeCreated = nodeType.prototype.onNodeCreated;
+            nodeType.prototype.onNodeCreated = function () {
+                const res = origOnNodeCreated ? origOnNodeCreated.apply(this, arguments) : undefined;
+                const node = this;
+                const modeWidget = node.widgets?.find((w) => w.name === "engine_mode");
+                if (!modeWidget) return res;
+
+                let advExpanded = false;
+                const advSaved = new Map();
+
+                const syncEngineColor = () => {
+                    const idx = getModeIndex(modeWidget);
+                    const cfg = ENGINE_BUTTONS[idx] || ENGINE_BUTTONS[0];
+                    node.color = cfg.nodeColor;
+                    node.bgcolor = cfg.nodeBg;
+                };
+
+                const applyAdvVisibility = (resizeNode = false) => {
+                    for (const name of ENGINE_ADV_WIDGETS) {
+                        const w = node.widgets?.find((item) => item.name === name);
+                        if (!w) continue;
+                        if (!advSaved.has(name)) {
+                            advSaved.set(name, {
+                                origType: w.type,
+                                origComputeSize: w.computeSize,
+                            });
+                        }
+                        const saved = advSaved.get(name);
+                        if (advExpanded) {
+                            w.type = saved.origType;
+                            w.hidden = false;
+                            if (saved.origComputeSize) {
+                                w.computeSize = saved.origComputeSize;
+                            } else {
+                                delete w.computeSize;
+                            }
+                        } else {
+                            w.type = "hidden_adv";
+                            w.hidden = true;
+                            w.computeSize = () => [0, -4];
+                        }
+                    }
+                    if (resizeNode) {
+                        const targetW = Math.max(node.size?.[0] || 560, 560);
+                        const sz = node.computeSize([targetW, 0]);
+                        node.setSize([targetW, Math.max(sz[1], advExpanded ? 545 : 355)]);
+                    }
+                    node.setDirtyCanvas(true, true);
+                };
+
+                const origCallback = modeWidget.callback;
+                modeWidget.callback = function () {
+                    const r = origCallback ? origCallback.apply(this, arguments) : undefined;
+                    syncEngineColor();
+                    node.setDirtyCanvas(true, true);
+                    return r;
+                };
+
+                const origConfigure = node.onConfigure;
+                node.onConfigure = function () {
+                    const r = origConfigure ? origConfigure.apply(this, arguments) : undefined;
+                    syncEngineColor();
+                    applyAdvVisibility(false);
+                    return r;
+                };
+
+                const engineLedWidget = {
+                    type: "custom_cockpit_engine_led",
+                    name: "cockpit_engine_led",
+                    serialize: false,
+                    _rects: [],
+                    _toggleRect: null,
+                    computeSize(width) {
+                        return [width, 146];
+                    },
+                    draw(ctx, targetNode, widgetWidth, y) {
+                        const padX = 12;
+                        const gapX = 8;
+                        const gapY = 8;
+                        const btnW = Math.max(90, (widgetWidth - padX * 2 - gapX) / 2);
+                        const btnH = 46;
+                        const activeIdx = getModeIndex(modeWidget);
+
+                        this._rects = [];
+                        ctx.save();
+
+                        for (let i = 0; i < ENGINE_BUTTONS.length; i++) {
+                            const col = i % 2;
+                            const row = Math.floor(i / 2);
+                            const bx = padX + col * (btnW + gapX);
+                            const by = y + 4 + row * (btnH + gapY);
+                            const cfg = ENGINE_BUTTONS[i];
+                            const isActive = i === activeIdx;
+
+                            this._rects.push({ idx: i, x: bx, y: by, w: btnW, h: btnH });
+
+                            drawRoundRect(ctx, bx, by, btnW, btnH, 7);
+                            ctx.fillStyle = isActive ? cfg.activeBg : "#1d232b";
+                            ctx.fill();
+                            ctx.lineWidth = isActive ? 2.5 : 1;
+                            ctx.strokeStyle = isActive ? cfg.border : "#3a4452";
+                            ctx.stroke();
+
+                            const ledX = bx + 12;
+                            const ledY = by + 16;
+                            ctx.beginPath();
+                            ctx.arc(ledX, ledY, isActive ? 4.5 : 3.5, 0, Math.PI * 2);
+                            ctx.fillStyle = isActive ? "#ffffff" : "#556070";
+                            ctx.fill();
+                            if (isActive) {
+                                ctx.beginPath();
+                                ctx.arc(ledX, ledY, 7, 0, Math.PI * 2);
+                                ctx.strokeStyle = cfg.border;
+                                ctx.lineWidth = 1.5;
+                                ctx.stroke();
+                            }
+
+                            ctx.textBaseline = "middle";
+                            ctx.textAlign = "left";
+                            ctx.font = isActive ? "bold 12.5px sans-serif" : "600 11.5px sans-serif";
+                            ctx.fillStyle = isActive ? "#ffffff" : "#9aa5b4";
+                            ctx.fillText(cfg.label, bx + 24, by + 16);
+
+                            ctx.font = "10.5px sans-serif";
+                            ctx.fillStyle = isActive ? "rgba(255,255,255,0.92)" : "#6e7a8a";
+                            ctx.fillText(cfg.sub, bx + 11, by + 35);
+                        }
+
+                        const toggleY = y + 4 + btnH * 2 + gapY + 8;
+                        const toggleH = 28;
+                        const toggleW = widgetWidth - padX * 2;
+                        this._toggleRect = { x: padX, y: toggleY, w: toggleW, h: toggleH };
+
+                        drawRoundRect(ctx, padX, toggleY, toggleW, toggleH, 6);
+                        ctx.fillStyle = advExpanded ? "#2c3a4f" : "#181e26";
+                        ctx.fill();
+                        ctx.lineWidth = 1.2;
+                        ctx.strokeStyle = advExpanded ? "#66b2ff" : "#3a4658";
+                        ctx.stroke();
+
+                        ctx.textAlign = "center";
+                        ctx.textBaseline = "middle";
+                        ctx.font = "bold 11.5px sans-serif";
+                        ctx.fillStyle = advExpanded ? "#dceeff" : "#9fb2c9";
+                        const labelTxt = advExpanded
+                            ? "▼ Collapse Advanced Tuning (Steps · CFG · Sampler)"
+                            : "▶ Expand Advanced Tuning (Steps · CFG · Sampler)";
+                        ctx.fillText(labelTxt, padX + toggleW / 2, toggleY + toggleH / 2 + 0.5);
+
+                        ctx.restore();
+                    },
+                    mouse(event, pos, targetNode) {
+                        if (event.type !== "pointerdown" && event.type !== "mousedown") {
+                            return false;
+                        }
+                        const [mx, my] = pos;
+                        const tr = this._toggleRect;
+                        if (tr && mx >= tr.x && mx <= tr.x + tr.w && my >= tr.y && my <= tr.y + tr.h) {
+                            advExpanded = !advExpanded;
+                            applyAdvVisibility(true);
+                            return true;
+                        }
+                        for (const rect of this._rects) {
+                            if (mx >= rect.x && mx <= rect.x + rect.w && my >= rect.y && my <= rect.y + rect.h) {
+                                const values = modeWidget.options?.values || [];
+                                if (values[rect.idx] !== undefined) {
+                                    modeWidget.value = values[rect.idx];
+                                    modeWidget.callback?.(modeWidget.value);
+                                    syncEngineColor();
+                                    targetNode.setDirtyCanvas(true, true);
+                                    return true;
+                                }
+                            }
+                        }
+                        return false;
+                    },
+                };
+
+                insertWidgetAfter(node, modeWidget, engineLedWidget);
+                syncEngineColor();
+                applyAdvVisibility(false);
                 return res;
             };
         }

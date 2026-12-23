@@ -3,10 +3,10 @@
 
 Downloads:
   - encoders   : Shared Z-Image Qwen3-4B text encoder (qwen_3_4b.safetensors) and 16-ch VAE (ae.safetensors)
+  - distill    : Base-to-8-step acceleration LoRA (Z-Image-Fun-Lora-Distill-8-Steps-2603-ComfyUI.safetensors)
   - detailers  : Optional Zone 4-1..4-4 detailer models (SAM ViT-B, face_yolov8m, Eyeful_v2-Paired, hand_yolov8s, foot-yolov8x-v20)
-  - upscaler   : Optional Zone 5-1 2x base upscaler (RealESRGAN_x2)
-  - seedvr2    : Optional Zone 5-2 next-gen 1-step 2K upscaler (seedvr2_3b_int8_convrot + seedvr2_ema_vae_fp16)
-  - controlnet : Optional Zone 1-C Fun ControlNet Union 2.1 Lite (1.88 GB)
+  - seedvr2    : Optional Zone 5-1 1-step AI restoration & 2K upscaler (seedvr2_3b_int8_convrot + seedvr2_ema_vae_fp16)
+  - controlnet : Optional Zone 1-C Fun ControlNet Union 2.1 Lite
   - intimate   : Opt-in Zone 4-5 adult anatomy YOLO detector (vagina-v4.2.pt; NOT included in --group all)
 
 Zero third-party checkpoints or LoRAs are bundled or promoted. Select any Z-Image
@@ -47,6 +47,13 @@ MODELS: list[ModelSpec] = [
         url="https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors",
         description="Z-Image 16-channel AutoEncoder VAE (Zone 1 VAELoader)",
     ),
+    ModelSpec(
+        key="fun_distill_2603",
+        group="distill",
+        rel_path="loras/Z-Image-Fun-Lora-Distill-8-Steps-2603-ComfyUI.safetensors",
+        url="https://huggingface.co/alibaba-pai/Z-Image-Fun-Lora-Distill/resolve/main/Z-Image-Fun-Lora-Distill-8-Steps-2603-ComfyUI.safetensors",
+        description="Z-Image Base 8-step distillation LoRA 2603 (Zone 1-3 Fast Base mode)",
+    ),
     # Group: detailers (Zone 4 Optional Selective Detailers)
     ModelSpec(
         key="sam_vit_b",
@@ -83,28 +90,20 @@ MODELS: list[ModelSpec] = [
         url="https://huggingface.co/vladmandic/yolo-detailers/resolve/main/foot-yolov8x-v20.pt",
         description="YOLOv8x feet/lower-body detector (Zone 4-4 Feet Detailer)",
     ),
-    # Group: upscaler (Zone 5-1 Optional Classic Refiner)
-    ModelSpec(
-        key="realesrgan_x2",
-        group="upscaler",
-        rel_path="upscale_models/RealESRGAN_x2.pth",
-        url="https://huggingface.co/ai-forever/Real-ESRGAN/resolve/main/RealESRGAN_x2.pth",
-        description="RealESRGAN 2x upscaler base (Zone 5-1 Classic Refiner)",
-    ),
-    # Group: seedvr2 (Zone 5-2 Next-Gen 1-Step 2K AI Upscaler)
+    # Group: seedvr2 (Zone 5-1 Next-Gen 1-Step AI Restoration & Zone 5-2 2K Toggle)
     ModelSpec(
         key="seedvr2_3b_int8",
         group="seedvr2",
         rel_path="diffusion_models/seedvr2_3b_int8_convrot.safetensors",
         url="https://huggingface.co/Comfy-Org/SeedVR2/resolve/main/diffusion_models/seedvr2_3b_int8_convrot.safetensors",
-        description="SeedVR2 3B INT8 1-step restoration & 2K upscaler (Zone 5-2)",
+        description="SeedVR2 3B INT8 1-step restoration & 2K upscaler (Zone 5-1, default neutral)",
     ),
     ModelSpec(
         key="seedvr2_vae",
         group="seedvr2",
         rel_path="vae/seedvr2_ema_vae_fp16.safetensors",
         url="https://huggingface.co/Comfy-Org/SeedVR2/resolve/main/vae/seedvr2_ema_vae_fp16.safetensors",
-        description="SeedVR2 dedicated EMA FP16 VAE (Zone 5-2)",
+        description="SeedVR2 dedicated EMA FP16 VAE (Zone 5-1)",
     ),
     # Group: controlnet (Zone 1-C Fun ControlNet Union 2.1 Lite)
     ModelSpec(
@@ -168,7 +167,7 @@ def download_file(spec: ModelSpec, models_dir: pathlib.Path, force: bool = False
     print(f"[DOWN] {spec.key} -> {dest}")
     print(f"       URL: {spec.url}")
 
-    req = urllib.request.Request(spec.url, headers={"User-Agent": "ComfyUI-Z-Image-Pro-Studio/2.0"})
+    req = urllib.request.Request(spec.url, headers={"User-Agent": "ComfyUI-Z-Image-Pro-Studio/3.0"})
     try:
         with urllib.request.urlopen(req, timeout=60) as resp, tmp_path.open("wb") as out_f:
             total = int(resp.headers.get("Content-Length") or 0)
@@ -219,10 +218,10 @@ def interactive_select(models_dir: pathlib.Path, force: bool) -> int:
     print(f"Models directory: {models_dir}\n")
     print("Choose a group to download:")
     print("  1. encoders   — Shared Z-Image Qwen3-4B text encoder and 16-ch VAE (ae.safetensors)")
-    print("  2. detailers  — Zone 4-1..4-4 Detailers (SAM ViT-B, Face, Eyeful Eyes, Hands, Feet)")
-    print("  3. upscaler   — Zone 5-1 Classic Refiner (RealESRGAN_x2)")
-    print("  4. seedvr2    — Zone 5-2 Next-Gen SeedVR2 3B INT8 + EMA VAE")
-    print("  5. controlnet — Zone 1-C Fun ControlNet Union 2.1 Lite (1.88 GB)")
+    print("  2. distill    — Base 8-step distillation LoRA 2603 (Fast Base mode)")
+    print("  3. detailers  — Zone 4-1..4-4 Detailers (SAM ViT-B, Face, Eyeful Eyes, Hands, Feet)")
+    print("  4. seedvr2    — Zone 5-1 SeedVR2 3B INT8 + EMA VAE (2K via Zone 5-2 toggle)")
+    print("  5. controlnet — Zone 1-C Fun ControlNet Union 2.1 Lite")
     print("  6. all        — Download all 10 core/SFW models above (excludes opt-in intimate)")
     print("  7. intimate   — Opt-in Zone 4-5 adult anatomy YOLO detector (vagina-v4.2.pt)")
     print("  8. list       — Show status & URLs only")
@@ -231,8 +230,8 @@ def interactive_select(models_dir: pathlib.Path, force: bool) -> int:
     choice = input("Enter choice [0-8]: ").strip()
     mapping = {
         "1": "encoders",
-        "2": "detailers",
-        "3": "upscaler",
+        "2": "distill",
+        "3": "detailers",
         "4": "seedvr2",
         "5": "controlnet",
         "6": "all",
@@ -272,7 +271,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--group",
-        choices=["encoders", "detailers", "upscaler", "seedvr2", "controlnet", "intimate", "all"],
+        choices=["encoders", "distill", "detailers", "seedvr2", "controlnet", "intimate", "all"],
         default=None,
         help="Download all models in the specified group ('all' downloads all SFW groups; 'intimate' is explicit opt-in).",
     )
