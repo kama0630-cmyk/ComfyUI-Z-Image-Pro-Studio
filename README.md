@@ -118,7 +118,7 @@ Code in this repository is licensed under the [MIT License](LICENSE). All upstre
 
 Thank you for checking out **Z-Image Pro Studio v3.0**. We hope it makes your creative sessions faster, cleaner, and more fun — drop a note anytime if you run into questions or share what you build.
 
+- **Official Studio Gallery**: https://kama0630-cmyk.github.io/
 - **GitHub**: https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio
 - **Comfy Registry**: https://registry.comfy.org/publishers/kama0630
 - **X (Updates & Guides)**: https://x.com/kamaprostudio
-- **Ko-fi (Optional Coffee Support)**: https://ko-fi.com/kamaprostudio

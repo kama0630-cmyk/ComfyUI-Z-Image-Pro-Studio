@@ -77,9 +77,9 @@ Our controlled benchmark across **official vanilla `z_image_turbo_bf16`**, paint
 - **CLI Model Helper (GitHub)**: `download_optional_models.py` (`--group encoders / distill / detailers / controlnet / seedvr2 / all`)
 - **Attribution & License**: MIT Code License — full upstream model provenance (including `ae.safetensors` pinned to Tongyi-MAI / Comfy-Org Apache-2.0) is in `THIRD_PARTY_NOTICES.md`.
 
-Hope you enjoy exploring **Two Hearts, One Workflow** — feel free to drop feedback or share your Cross-World mixes below!
+Hope you enjoy exploring **Two Hearts, One Workflow**. Drop feedback or share your Cross-World mixes below!
 
+- **Official Studio Gallery**: https://kama0630-cmyk.github.io/
 - **GitHub**: https://github.com/kama0630-cmyk/ComfyUI-Z-Image-Pro-Studio
 - **Comfy Registry**: https://registry.comfy.org/publishers/kama0630
 - **X**: https://x.com/kamaprostudio
-- **Ko-fi**: https://ko-fi.com/kamaprostudio
